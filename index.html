@@ -38,6 +38,10 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2">
+          <button id="btnCloudSync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-medium transition" title="Sinkronisasi data antar komputer">
+            <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span class="hidden md:inline">Cloud Sync</span>
+          </button>
           <button id="btnManageAds" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-medium transition">
             <i data-lucide="megaphone" class="w-4 h-4 text-indigo-600"></i>
             <span>Biaya Iklan Promo</span>
@@ -550,6 +554,55 @@
     </div>
   </div>
 
+  <!-- MODAL: CLOUD SYNC (GOOGLE APPS SCRIPT) -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div id="cloudModalBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-xl p-6 z-10 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Sinkronisasi Cloud Antar Komputer</h3>
+          <p class="text-xs text-slate-500">Hubungkan ke Google Apps Script agar semua komputer melihat &amp; mengedit data yang sama</p>
+        </div>
+        <button id="closeCloudModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-700">URL Web App Google Apps Script</label>
+        <input id="cloudUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btnSaveCloudUrl" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Hubungkan &amp; Tarik Data</button>
+          <button id="btnPushCloudNow" type="button" class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Kirim Data Lokal ke Cloud</button>
+          <button id="btnDisconnectCloud" type="button" class="px-3 py-2 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">Putuskan</button>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs text-slate-700">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-900">Cara Setup Sekali Saja (Gratis di Akun Google Anda):</span>
+          <button id="btnCopyGasCode" type="button" class="px-2.5 py-1 rounded-md bg-slate-900 text-white font-semibold hover:bg-slate-800">Salin Kode Script</button>
+        </div>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>Buka Google Sheets baru/lama Anda → klik <strong>Extensions → Apps Script</strong>.</li>
+          <li>Hapus isi editor, tempel kode di bawah ini, lalu klik ikon <strong>Save</strong>.</li>
+          <li>Klik <strong>Deploy → New deployment → Web app</strong>, pilih <em>Execute as: Me</em> dan <em>Who has access: Anyone</em>, lalu klik <strong>Deploy</strong>.</li>
+          <li>Salin <strong>Web app URL</strong> yang muncul, tempel ke kolom di atas, lalu klik <strong>Hubungkan &amp; Tarik Data</strong> (gunakan URL yang sama di komputer lain).</li>
+        </ol>
+        <pre id="gasCodeBlock" class="p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] overflow-x-auto leading-relaxed">function doGet() {
+  var props = PropertiesService.getScriptProperties();
+  var data = props.getProperty('REKAP_DATA') || '{"sales":[],"adCosts":{}}';
+  return ContentService.createTextOutput(data).setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('REKAP_DATA', e.postData.contents);
+  return ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
+}</pre>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
@@ -611,6 +664,61 @@
       state.adCosts = {};
     }
 
+    const CLOUD_URL_KEY = 'rekap_promo_cloud_url_v1';
+
+    function getCloudUrl() {
+      try { return (localStorage.getItem(CLOUD_URL_KEY) || '').trim(); } catch (e) { return ''; }
+    }
+
+    function updateCloudIndicator(isConnected) {
+      const dot = document.getElementById('cloudStatusDot');
+      if (!dot) return;
+      dot.className = isConnected ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-slate-400';
+    }
+
+    async function pushToCloud(silent = true) {
+      const url = getCloudUrl();
+      if (!url || !url.startsWith('https://')) return;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sales: state.sales, adCosts: state.adCosts })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        updateCloudIndicator(true);
+        if (!silent) showToast('Data berhasil dikirim ke Cloud');
+      } catch (err) {
+        if (!silent) showToast('Gagal mengirim data ke Cloud', true);
+      }
+    }
+
+    async function pullFromCloud(silent = true) {
+      const url = getCloudUrl();
+      if (!url || !url.startsWith('https://')) {
+        updateCloudIndicator(false);
+        return;
+      }
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (data && Array.isArray(data.sales)) {
+          state.sales = data.sales;
+          state.adCosts = data.adCosts || {};
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ sales: state.sales, adCosts: state.adCosts }));
+          } catch (e) {}
+          renderAll();
+        }
+        updateCloudIndicator(true);
+        if (!silent) showToast('Data berhasil disinkronkan dari Cloud');
+      } catch (err) {
+        updateCloudIndicator(false);
+        if (!silent) showToast('Gagal menarik data dari Cloud. Periksa URL Web App.', true);
+      }
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -618,6 +726,7 @@
           adCosts: state.adCosts
         }));
       } catch (e) {}
+      pushToCloud(true);
     }
 
     const round2 = (num) => Math.round((Number(num) || 0) * 100) / 100;
@@ -1663,7 +1772,67 @@
         closeConfirm();
       });
 
+      const cloudModal = document.getElementById('cloudModal');
+      const closeCloud = () => { cloudModal.classList.add('hidden'); cloudModal.classList.remove('flex'); };
+      document.getElementById('btnCloudSync').addEventListener('click', () => {
+        document.getElementById('cloudUrlInput').value = getCloudUrl();
+        cloudModal.classList.remove('hidden');
+        cloudModal.classList.add('flex');
+      });
+      document.getElementById('closeCloudModal').addEventListener('click', closeCloud);
+      document.getElementById('cloudModalBackdrop').addEventListener('click', closeCloud);
+
+      document.getElementById('btnSaveCloudUrl').addEventListener('click', async () => {
+        const val = document.getElementById('cloudUrlInput').value.trim();
+        if (!val.startsWith('https://')) {
+          showToast('Masukkan URL Web App HTTPS yang valid', true);
+          return;
+        }
+        try { localStorage.setItem(CLOUD_URL_KEY, val); } catch (e) {}
+        await pullFromCloud(false);
+        closeCloud();
+      });
+
+      document.getElementById('btnPushCloudNow').addEventListener('click', async () => {
+        const val = document.getElementById('cloudUrlInput').value.trim();
+        if (val.startsWith('https://')) {
+          try { localStorage.setItem(CLOUD_URL_KEY, val); } catch (e) {}
+        }
+        await pushToCloud(false);
+      });
+
+      document.getElementById('btnDisconnectCloud').addEventListener('click', () => {
+        try { localStorage.removeItem(CLOUD_URL_KEY); } catch (e) {}
+        document.getElementById('cloudUrlInput').value = '';
+        updateCloudIndicator(false);
+        showToast('Koneksi Cloud diputuskan');
+      });
+
+      document.getElementById('btnCopyGasCode').addEventListener('click', () => {
+        const code = document.getElementById('gasCodeBlock').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(() => showToast('Kode Apps Script disalin')).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Kode Apps Script disalin');
+          });
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Kode Apps Script disalin');
+        }
+      });
+
       renderAll();
+      pullFromCloud(true);
     });
   </script>
 </body>
