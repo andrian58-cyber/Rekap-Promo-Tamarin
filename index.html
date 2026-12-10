@@ -95,6 +95,14 @@
           <option value="DP">DP / Sebagian</option>
           <option value="Menunggu">Menunggu Bayar</option>
         </select>
+        <select id="filterDepartment" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="ALL">Semua Department</option>
+          <option value="Sales">Sales</option>
+          <option value="FO">FO</option>
+          <option value="FB">FB</option>
+          <option value="FA">FA</option>
+          <option value="HK">HK</option>
+        </select>
         <select id="filterDeliveryStatus" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="ALL">Semua Status Kirim</option>
           <option value="Belum Dikirim">Belum Dikirim</option>
@@ -201,6 +209,7 @@
                 <th class="py-3 px-3 text-right">HPP (Modal)</th>
                 <th class="py-3 px-3 text-right">Biaya Kirim</th>
                 <th class="py-3 px-3 text-right">Biaya Admin</th>
+                <th class="py-3 px-3 text-right">Komisi</th>
                 <th class="py-3 px-3 text-right">Biaya Iklan</th>
                 <th class="py-3 px-3 text-right">Profit / Loss</th>
               </tr>
@@ -208,6 +217,15 @@
             <tbody id="promoSummaryBody" class="divide-y divide-slate-100 text-sm"></tbody>
           </table>
         </div>
+      </div>
+
+      <!-- Department Performance Summary -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900">Rekap Penjualan per Department</h2>
+          <p class="text-xs text-slate-500">Performa penjualan promo oleh masing-masing department (Sales, FO, FB, FA, HK)</p>
+        </div>
+        <div id="deptSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
       </div>
     </section>
 
@@ -228,6 +246,7 @@
               <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
                 <th class="py-3 px-3">Waktu Pembayaran</th>
                 <th class="py-3 px-3">Pembeli</th>
+                <th class="py-3 px-3">Department</th>
                 <th class="py-3 px-3">Produk & Promo</th>
                 <th class="py-3 px-3 text-right">Qty</th>
                 <th class="py-3 px-3">Metode & Status</th>
@@ -247,16 +266,25 @@
     </section>
 
     <!-- TAB 3: LAPORAN PROFIT & LOSS -->
-    <section id="tab-pnl" class="tab-panel hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs max-w-4xl mx-auto">
+    <section id="tab-pnl" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs max-w-5xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 mb-6">
           <div>
-            <h2 class="text-xl font-bold text-slate-900">Laporan Profit & Loss Penjualan Promo</h2>
+            <h2 class="text-xl font-bold text-slate-900">Laporan Profit & Loss Gabungan</h2>
             <p id="pnlScopeText" class="text-sm text-slate-500">Berdasarkan filter aktif</p>
           </div>
           <span id="pnlStatusPill" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold"></span>
         </div>
         <div id="pnlStatementBody" class="space-y-4"></div>
+      </div>
+
+      <!-- P&L Terpisah per Promo -->
+      <div class="max-w-5xl mx-auto space-y-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Laporan Profit & Loss Terpisah per Promo</h3>
+          <p class="text-xs text-slate-500">Rincian pendapatan, diskon, HPP, biaya kirim, biaya admin, biaya iklan, dan laba/rugi bersih untuk masing-masing promo</p>
+        </div>
+        <div id="pnlPerPromoGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
       </div>
     </section>
 
@@ -285,6 +313,50 @@
             <label class="block text-xs font-semibold text-slate-700 mb-1">Kontak / WhatsApp (Opsional)</label>
             <input id="fBuyerContact" type="text" placeholder="0812-xxxx-xxxx / @rina" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Department yang Menjual</label>
+            <select id="fDepartment" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Sales">Sales</option>
+              <option value="FO">FO</option>
+              <option value="FB">FB</option>
+              <option value="FA">FA</option>
+              <option value="HK">HK</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Staf / Penjual (Opsional)</label>
+            <input id="fSellerName" type="text" placeholder="Boleh dikosongkan" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Komisi Penjual (Hanya untuk Department di luar Sales, FO, FB) -->
+        <div id="commissionSection" class="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-violet-900 flex items-center gap-1.5">
+              <i data-lucide="award" class="w-3.5 h-3.5"></i> Komisi Penjual (Khusus di luar Sales, FO &amp; FB)
+            </label>
+            <span id="commissionEligibilityBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Tidak Ada Komisi</span>
+          </div>
+          <div id="commissionInputsWrap" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 hidden">
+            <div>
+              <select id="fCommissionType" class="w-full px-3 py-2 text-sm border border-violet-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-violet-500">
+                <option value="percent">Persentase (%)</option>
+                <option value="amount">Nominal (Rp)</option>
+              </select>
+            </div>
+            <div>
+              <input id="fCommissionInput" type="number" min="0" step="any" value="0" placeholder="Contoh: 5" class="w-full px-3 py-2 text-sm border border-violet-200 rounded-lg bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <input id="fCommission" type="hidden" value="0" />
+            </div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-white border border-violet-200 text-xs">
+              <span class="text-slate-500">Komisi:</span>
+              <span id="fCommissionComputedLabel" class="font-bold text-violet-700 tabular-nums">Rp 0</span>
+            </div>
+          </div>
+          <p id="commissionNotEligibleNote" class="text-xs text-slate-500">Department <strong>Sales</strong>, <strong>FO</strong>, dan <strong>FB</strong> tidak mendapatkan komisi (Rp 0). Pilih <strong>FA</strong> atau <strong>HK</strong> untuk menghitung komisi.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -453,6 +525,7 @@
   <script>
     const STORAGE_KEY = 'rekap_promo_pro_v6';
     const PAYMENT_METHODS = ['QRIS', 'Transfer BNI', 'Credit Card', 'Debit Card', 'Cash', 'In House Department Expenses'];
+    const DEPARTMENTS = ['Sales', 'FO', 'FB', 'FA', 'HK'];
 
     const PROMO_CATALOG = [
       { name: 'Hampers Natal Brownies', price: 258000, defaultCost: 145000 },
@@ -484,7 +557,7 @@
       activeTab: 'overview',
       sales: [],
       adCosts: {},
-      filters: { search: '', promo: 'ALL', method: 'ALL', status: 'ALL', delivery: 'ALL' }
+      filters: { search: '', promo: 'ALL', method: 'ALL', status: 'ALL', delivery: 'ALL', department: 'ALL' }
     };
 
     let promoChartInstance = null;
@@ -532,6 +605,14 @@
 
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+    function isInHouseExpense(tx) {
+      return tx && tx.method === 'In House Department Expenses';
+    }
+
+    function isCommissionEligibleDept(dept) {
+      return dept && !['Sales', 'FO', 'FB'].includes(dept);
+    }
+
     function calcTx(tx) {
       const gross = (Number(tx.qty) || 0) * (Number(tx.unitPrice) || 0);
       const discount = Number(tx.discount) || 0;
@@ -539,8 +620,10 @@
       const hpp = (Number(tx.qty) || 0) * (Number(tx.unitCost) || 0);
       const extraFee = Number(tx.extraFee) || 0;
       const shippingCost = Number(tx.shippingCost) || 0;
-      const txProfit = netRevenue - hpp - extraFee - shippingCost;
-      return { gross, discount, netRevenue, hpp, extraFee, shippingCost, txProfit };
+      const excluded = isInHouseExpense(tx);
+      const commission = (!excluded && isCommissionEligibleDept(tx.department)) ? (Number(tx.commission) || 0) : 0;
+      const txProfit = excluded ? 0 : (netRevenue - hpp - extraFee - shippingCost - commission);
+      return { gross, discount, netRevenue, hpp, extraFee, shippingCost, commission, txProfit, excluded };
     }
 
     function getFilteredSales() {
@@ -551,11 +634,14 @@
           if (state.filters.method !== 'ALL' && tx.method !== state.filters.method) return false;
           if (state.filters.status !== 'ALL' && tx.status !== state.filters.status) return false;
           if (state.filters.delivery !== 'ALL' && (tx.deliveryStatus || 'Belum Dikirim') !== state.filters.delivery) return false;
+          if (state.filters.department !== 'ALL' && (tx.department || 'Sales') !== state.filters.department) return false;
           if (!q) return true;
           return tx.buyerName.toLowerCase().includes(q) ||
             tx.product.toLowerCase().includes(q) ||
             tx.promoName.toLowerCase().includes(q) ||
             tx.method.toLowerCase().includes(q) ||
+            (tx.department || '').toLowerCase().includes(q) ||
+            (tx.sellerName || '').toLowerCase().includes(q) ||
             (tx.deliveryRemarks || '').toLowerCase().includes(q);
         })
         .sort((a, b) => b.paidAt.localeCompare(a.paidAt));
@@ -596,9 +682,10 @@
 
       renderKpis(totals);
       renderPromoSummary(filtered);
+      renderDeptSummary(filtered);
       renderCharts(filtered);
       renderSalesTable(filtered);
-      renderPnlStatement(totals);
+      renderPnlStatement(totals, filtered);
       lucide.createIcons();
     }
 
@@ -627,11 +714,18 @@
     }
 
     function computeAggregates(filtered) {
-      let units = 0, gross = 0, discount = 0, netRevenue = 0, hpp = 0, extraFee = 0, shippingCost = 0;
+      let units = 0, gross = 0, discount = 0, netRevenue = 0, hpp = 0, extraFee = 0, shippingCost = 0, commission = 0;
+      let salesTxCount = 0, inHouseCount = 0;
       const buyers = new Set();
       const promosInView = new Set();
 
       for (const tx of filtered) {
+        promosInView.add(tx.promoName);
+        if (isInHouseExpense(tx)) {
+          inHouseCount += 1;
+          continue;
+        }
+        salesTxCount += 1;
         const c = calcTx(tx);
         units += Number(tx.qty) || 0;
         gross += c.gross;
@@ -640,8 +734,8 @@
         hpp += c.hpp;
         extraFee += c.extraFee;
         shippingCost += c.shippingCost;
+        commission += c.commission;
         buyers.add(tx.buyerName.trim().toLowerCase());
-        promosInView.add(tx.promoName);
       }
 
       let adCost = 0;
@@ -650,12 +744,13 @@
       }
 
       const grossProfit = netRevenue - hpp;
-      const totalCosts = hpp + extraFee + shippingCost + adCost;
+      const totalCosts = hpp + extraFee + shippingCost + commission + adCost;
       const netProfit = netRevenue - totalCosts;
       const marginPct = netRevenue > 0 ? Math.round((netProfit / netRevenue) * 100) : 0;
 
       return {
-        txCount: filtered.length,
+        txCount: salesTxCount,
+        inHouseCount,
         buyerCount: buyers.size,
         units,
         gross,
@@ -665,6 +760,7 @@
         grossProfit,
         extraFee,
         shippingCost,
+        commission,
         adCost,
         totalCosts,
         netProfit,
@@ -674,11 +770,11 @@
 
     function renderKpis(t) {
       document.getElementById('kpiUnits').textContent = `${t.units} Unit`;
-      document.getElementById('kpiOrdersSub').textContent = `${t.txCount} transaksi · ${t.buyerCount} pembeli`;
+      document.getElementById('kpiOrdersSub').textContent = `${t.txCount} penjualan · ${t.buyerCount} pembeli` + (t.inHouseCount > 0 ? ` (${t.inHouseCount} In House dikecualikan)` : '');
       document.getElementById('kpiRevenue').textContent = fmtRp(t.netRevenue);
       document.getElementById('kpiDiscountSub').textContent = `Total diskon: ${fmtRp(t.discount)}`;
       document.getElementById('kpiCosts').textContent = fmtRp(t.totalCosts);
-      document.getElementById('kpiCostsSub').textContent = `HPP ${fmtRp(t.hpp)} + Kirim & Lain ${fmtRp(t.shippingCost + t.extraFee + t.adCost)}`;
+      document.getElementById('kpiCostsSub').textContent = `HPP ${fmtRp(t.hpp)} + Biaya/Komisi ${fmtRp(t.shippingCost + t.extraFee + t.commission + t.adCost)}`;
 
       const pnlEl = document.getElementById('kpiNetProfit');
       const badgeEl = document.getElementById('kpiPnlBadge');
@@ -698,8 +794,9 @@
     function renderPromoSummary(filtered) {
       const map = {};
       for (const tx of filtered) {
+        if (isInHouseExpense(tx)) continue;
         if (!map[tx.promoName]) {
-          map[tx.promoName] = { units: 0, gross: 0, discount: 0, rev: 0, hpp: 0, shipping: 0, extra: 0 };
+          map[tx.promoName] = { units: 0, gross: 0, discount: 0, rev: 0, hpp: 0, shipping: 0, extra: 0, comm: 0 };
         }
         const c = calcTx(tx);
         map[tx.promoName].units += Number(tx.qty) || 0;
@@ -709,19 +806,20 @@
         map[tx.promoName].hpp += c.hpp;
         map[tx.promoName].shipping += c.shippingCost;
         map[tx.promoName].extra += c.extraFee;
+        map[tx.promoName].comm += c.commission;
       }
 
       const tbody = document.getElementById('promoSummaryBody');
       const names = Object.keys(map).sort();
       if (!names.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">Belum ada data promo.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">Belum ada data promo.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = names.map(name => {
         const d = map[name];
         const ads = Number(state.adCosts[name]) || 0;
-        const pnl = d.rev - d.hpp - d.shipping - d.extra - ads;
+        const pnl = d.rev - d.hpp - d.shipping - d.extra - d.comm - ads;
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-3 font-semibold text-slate-900">${esc(name)}</td>
@@ -732,9 +830,39 @@
             <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtRp(d.hpp)}</td>
             <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtRp(d.shipping)}</td>
             <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtRp(d.extra)}</td>
+            <td class="py-3 px-3 text-right tabular-nums text-violet-700">${fmtRp(d.comm)}</td>
             <td class="py-3 px-3 text-right tabular-nums text-slate-600">${fmtRp(ads)}</td>
             <td class="py-3 px-3 text-right tabular-nums font-bold ${pnl >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtRp(pnl)}</td>
           </tr>
+        `;
+      }).join('');
+    }
+
+    function renderDeptSummary(filtered) {
+      const map = {};
+      DEPARTMENTS.forEach(d => { map[d] = { units: 0, rev: 0, comm: 0, count: 0 }; });
+      for (const tx of filtered) {
+        if (isInHouseExpense(tx)) continue;
+        const dept = tx.department || 'Sales';
+        if (!map[dept]) map[dept] = { units: 0, rev: 0, comm: 0, count: 0 };
+        const c = calcTx(tx);
+        map[dept].units += Number(tx.qty) || 0;
+        map[dept].rev += c.netRevenue;
+        map[dept].comm += c.commission;
+        map[dept].count += 1;
+      }
+      document.getElementById('deptSummaryGrid').innerHTML = Object.keys(map).map(dept => {
+        const d = map[dept];
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">${esc(dept)}</span>
+              <span class="text-[11px] font-medium text-slate-500">${d.count} trx</span>
+            </div>
+            <p class="text-lg font-bold text-slate-900 tabular-nums">${d.units} Unit</p>
+            <p class="text-xs font-semibold text-emerald-600 tabular-nums">${fmtRp(d.rev)}</p>
+            ${isCommissionEligibleDept(dept) ? `<p class="text-[11px] font-medium text-violet-700 mt-0.5 tabular-nums">Komisi: ${fmtRp(d.comm)}</p>` : ''}
+          </div>
         `;
       }).join('');
     }
@@ -743,10 +871,11 @@
       // Chart 1: Promo Omzet vs Net Profit
       const promoMap = {};
       for (const tx of filtered) {
+        if (isInHouseExpense(tx)) continue;
         if (!promoMap[tx.promoName]) promoMap[tx.promoName] = { rev: 0, cost: 0 };
         const c = calcTx(tx);
         promoMap[tx.promoName].rev += c.netRevenue;
-        promoMap[tx.promoName].cost += c.hpp + c.extraFee + c.shippingCost;
+        promoMap[tx.promoName].cost += c.hpp + c.extraFee + c.shippingCost + c.commission;
       }
       const pLabels = Object.keys(promoMap);
       const pRev = pLabels.map(k => promoMap[k].rev);
@@ -781,6 +910,7 @@
       // Chart 2: Payment Methods
       const mMap = {};
       for (const tx of filtered) {
+        if (isInHouseExpense(tx)) continue;
         const c = calcTx(tx);
         mMap[tx.method] = (mMap[tx.method] || 0) + c.netRevenue;
       }
@@ -852,6 +982,11 @@
               <p class="text-xs text-slate-400">${esc(tx.buyerContact || '-')}</p>
             </td>
             <td class="py-3 px-3">
+              <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-800">${esc(tx.department || 'Sales')}</span>
+              ${tx.sellerName ? `<p class="text-xs text-slate-500 mt-0.5">${esc(tx.sellerName)}</p>` : ''}
+              ${c.commission > 0 ? `<p class="text-[11px] font-semibold text-violet-700 mt-0.5 tabular-nums">Komisi: ${fmtRp(c.commission)}</p>` : ''}
+            </td>
+            <td class="py-3 px-3">
               <p class="font-medium text-slate-800">${esc(tx.product)}</p>
               <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 mt-0.5">${esc(tx.promoName)}</span>
             </td>
@@ -866,11 +1001,13 @@
               ${tx.deliveryRemarks ? `<p class="text-xs text-slate-500 mt-0.5 line-clamp-2">${esc(tx.deliveryRemarks)}</p>` : ''}
             </td>
             <td class="py-3 px-3 text-right tabular-nums">
-              <p class="font-bold text-slate-900">${fmtRp(c.netRevenue)}</p>
-              ${c.discount > 0 ? `<p class="text-[11px] text-rose-500">Diskon ${fmtRp(c.discount)}</p>` : ''}
+              ${c.excluded
+                ? `<span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Non-Penjualan</span><p class="text-[11px] text-slate-400 mt-0.5">${fmtRp(c.netRevenue)}</p>`
+                : `<p class="font-bold text-slate-900">${fmtRp(c.netRevenue)}</p>${c.discount > 0 ? `<p class="text-[11px] text-rose-500">Diskon ${fmtRp(c.discount)}</p>` : ''}`
+              }
             </td>
-            <td class="py-3 px-3 text-right tabular-nums font-bold ${c.txProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-              ${fmtRp(c.txProfit)}
+            <td class="py-3 px-3 text-right tabular-nums font-bold ${c.excluded ? 'text-slate-400' : (c.txProfit >= 0 ? 'text-emerald-600' : 'text-rose-600')}">
+              ${c.excluded ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Dikecualikan</span>` : fmtRp(c.txProfit)}
             </td>
             <td class="py-3 px-3 text-center whitespace-nowrap">
               <button type="button" onclick="editSale('${tx.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-indigo-50" title="Edit">
@@ -885,9 +1022,9 @@
       }).join('');
     }
 
-    function renderPnlStatement(t) {
+    function renderPnlStatement(t, filtered) {
       const promoLabel = state.filters.promo === 'ALL' ? 'Semua Kampanye Promo' : state.filters.promo;
-      document.getElementById('pnlScopeText').textContent = `Cakupan: ${promoLabel} (${t.units} unit terjual)`;
+      document.getElementById('pnlScopeText').textContent = `Cakupan: ${promoLabel} (${t.units} unit terjual · In House Department Expenses dikecualikan)`;
 
       const pill = document.getElementById('pnlStatusPill');
       if (t.netProfit >= 0) {
@@ -914,17 +1051,87 @@
           ${row('Laba Kotor (Gross Profit)', t.grossProfit, true, t.grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-700')}
           ${row('(-) Biaya Pengiriman Hampers / Pesanan', -t.shippingCost, false, 'text-rose-600')}
           ${row('(-) Biaya Admin Pembayaran & Lainnya', -t.extraFee, false, 'text-rose-600')}
+          ${row('(-) Komisi Penjual (Di luar Sales, FO & FB)', -t.commission, false, 'text-rose-600')}
           ${row('(-) Biaya Iklan / Pemasaran Promo', -t.adCost, false, 'text-rose-600')}
         </div>
 
         <div class="p-5 rounded-xl border flex items-center justify-between ${t.netProfit >= 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
           <div>
             <p class="text-base font-bold text-slate-900">Laba / (Rugi) Bersih Promo (Net Profit & Loss)</p>
-            <p class="text-xs text-slate-600">Pendapatan Bersih dikurangi HPP, Biaya Admin/Ongkir, dan Biaya Iklan</p>
+            <p class="text-xs text-slate-600">Pendapatan Bersih dikurangi HPP, Biaya Kirim, Biaya Admin, dan Biaya Iklan</p>
           </div>
           <p class="text-2xl font-bold tabular-nums ${t.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtRp(t.netProfit)}</p>
         </div>
       `;
+
+      // Render P&L Terpisah per Promo
+      const promoNames = state.filters.promo !== 'ALL'
+        ? [state.filters.promo]
+        : Array.from(new Set([...PROMO_CATALOG.map(p => p.name), ...(filtered || []).map(s => s.promoName)]));
+
+      const perPromoEl = document.getElementById('pnlPerPromoGrid');
+      perPromoEl.innerHTML = promoNames.map(name => {
+        const items = (filtered || []).filter(tx => tx.promoName === name && !isInHouseExpense(tx));
+        let units = 0, gross = 0, discount = 0, netRev = 0, hpp = 0, ship = 0, extra = 0, comm = 0;
+        for (const tx of items) {
+          const c = calcTx(tx);
+          units += Number(tx.qty) || 0;
+          gross += c.gross;
+          discount += c.discount;
+          netRev += c.netRevenue;
+          hpp += c.hpp;
+          ship += c.shippingCost;
+          extra += c.extraFee;
+          comm += c.commission;
+        }
+        const ads = Number(state.adCosts[name]) || 0;
+        const grossProfit = netRev - hpp;
+        const netProfit = netRev - hpp - ship - extra - comm - ads;
+        const margin = netRev > 0 ? Math.round((netProfit / netRev) * 100) : 0;
+
+        const badgeCls = items.length === 0 && ads === 0
+          ? 'bg-slate-100 text-slate-500 border-slate-200'
+          : (netProfit >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+        const badgeText = items.length === 0 && ads === 0
+          ? 'BELUM ADA TRANSAKSI'
+          : (netProfit >= 0 ? `PROFIT · ${margin}%` : `RUGI · ${margin}%`);
+
+        const miniRow = (lbl, val, isBold = false, cls = 'text-slate-800') => `
+          <div class="flex items-center justify-between py-1.5 ${isBold ? 'font-bold border-t border-slate-100 pt-2' : ''}">
+            <span class="text-xs ${isBold ? 'text-slate-900' : 'text-slate-600'}">${lbl}</span>
+            <span class="text-xs tabular-nums ${cls}">${fmtRp(val)}</span>
+          </div>
+        `;
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900">${esc(name)}</h4>
+                <p class="text-xs text-slate-500">${units} unit terjual · ${items.length} transaksi</p>
+              </div>
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${badgeCls}">${badgeText}</span>
+            </div>
+
+            <div class="space-y-0.5">
+              ${miniRow('Penjualan Kotor', gross)}
+              ${miniRow('(-) Diskon Promo', -discount, false, 'text-rose-600')}
+              ${miniRow('Omzet Bersih', netRev, true, 'text-indigo-700')}
+              ${miniRow('(-) HPP / Modal', -hpp, false, 'text-rose-600')}
+              ${miniRow('Laba Kotor', grossProfit, true, grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-700')}
+              ${miniRow('(-) Biaya Pengiriman', -ship, false, 'text-rose-600')}
+              ${miniRow('(-) Biaya Admin', -extra, false, 'text-rose-600')}
+              ${miniRow('(-) Komisi Penjual', -comm, false, 'text-rose-600')}
+              ${miniRow('(-) Biaya Iklan', -ads, false, 'text-rose-600')}
+            </div>
+
+            <div class="p-3 rounded-xl border flex items-center justify-between ${netProfit >= 0 ? 'bg-emerald-50/80 border-emerald-200' : 'bg-rose-50/80 border-rose-200'}">
+              <span class="text-xs font-bold text-slate-900">Net Profit / Loss</span>
+              <span class="text-base font-bold tabular-nums ${netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${fmtRp(netProfit)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // ==========================================
@@ -960,21 +1167,73 @@
       return discRp;
     }
 
+    function syncCommissionComputed() {
+      const dept = document.getElementById('fDepartment').value;
+      const method = document.getElementById('fMethod').value;
+      const eligible = isCommissionEligibleDept(dept) && method !== 'In House Department Expenses';
+
+      const wrap = document.getElementById('commissionInputsWrap');
+      const note = document.getElementById('commissionNotEligibleNote');
+      const badge = document.getElementById('commissionEligibilityBadge');
+
+      if (!eligible) {
+        wrap.classList.add('hidden');
+        note.classList.remove('hidden');
+        badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        badge.textContent = 'Rp 0 (Tidak Dapat Komisi)';
+        document.getElementById('fCommission').value = 0;
+        document.getElementById('fCommissionComputedLabel').textContent = 'Rp 0';
+        return 0;
+      }
+
+      wrap.classList.remove('hidden');
+      note.classList.add('hidden');
+      badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800';
+      badge.textContent = 'Berhak Komisi (' + dept + ')';
+
+      const qty = Math.max(1, Number(document.getElementById('fQty').value) || 1);
+      const unitPrice = Math.max(0, Number(document.getElementById('fUnitPrice').value) || 0);
+      const discRp = Number(document.getElementById('fDiscount').value) || 0;
+      const netRev = Math.max(0, qty * unitPrice - discRp);
+
+      const cType = document.getElementById('fCommissionType').value;
+      const cInput = Math.max(0, Number(document.getElementById('fCommissionInput').value) || 0);
+      const commRp = cType === 'percent' ? Math.round((netRev * Math.min(100, cInput)) / 100) : Math.round(cInput);
+
+      document.getElementById('fCommission').value = commRp;
+      document.getElementById('fCommissionComputedLabel').textContent = fmtRp(commRp);
+      return commRp;
+    }
+
     function updateSalePreview() {
       const discRp = syncDiscountComputed();
+      const commRp = syncCommissionComputed();
+      const dept = document.getElementById('fDepartment').value;
+      const method = document.getElementById('fMethod').value;
       const c = calcTx({
         qty: document.getElementById('fQty').value,
         unitPrice: document.getElementById('fUnitPrice').value,
         discount: discRp,
         unitCost: document.getElementById('fUnitCost').value,
         extraFee: document.getElementById('fExtraFee').value,
-        shippingCost: document.getElementById('fShippingCost').value
+        shippingCost: document.getElementById('fShippingCost').value,
+        commission: commRp,
+        department: dept,
+        method
       });
-      document.getElementById('salePnlPreview').innerHTML = `
-        <div><p class="text-slate-500">Harga Jual Akhir</p><p class="font-bold text-slate-900 tabular-nums">${fmtRp(c.netRevenue)}</p></div>
-        <div><p class="text-slate-500">Modal + Kirim + Admin</p><p class="font-bold text-slate-900 tabular-nums">${fmtRp(c.hpp + c.extraFee + c.shippingCost)}</p></div>
-        <div><p class="text-slate-500">Estimasi Profit/Loss</p><p class="font-bold tabular-nums ${c.txProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtRp(c.txProfit)}</p></div>
-      `;
+      if (c.excluded) {
+        document.getElementById('salePnlPreview').innerHTML = `
+          <div class="col-span-3 text-slate-700 font-medium">
+            <span class="font-bold text-amber-700">Catatan:</span> Pembayaran <strong>In House Department Expenses</strong> tidak dihitung sebagai penjualan dan dikecualikan dari laporan Profit &amp; Loss.
+          </div>
+        `;
+      } else {
+        document.getElementById('salePnlPreview').innerHTML = `
+          <div><p class="text-slate-500">Harga Jual Akhir</p><p class="font-bold text-slate-900 tabular-nums">${fmtRp(c.netRevenue)}</p></div>
+          <div><p class="text-slate-500">Modal + Biaya + Komisi</p><p class="font-bold text-slate-900 tabular-nums">${fmtRp(c.hpp + c.extraFee + c.shippingCost + c.commission)}</p></div>
+          <div><p class="text-slate-500">Estimasi Profit/Loss</p><p class="font-bold tabular-nums ${c.txProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtRp(c.txProfit)}</p></div>
+        `;
+      }
     }
 
     function syncPromoSelectDropdown(selectedName) {
@@ -1020,6 +1279,11 @@
       document.getElementById('saleModalTitle').textContent = editTx ? 'Edit Penjualan Promo' : 'Catat Penjualan Promo';
       document.getElementById('fBuyerName').value = editTx ? editTx.buyerName : '';
       document.getElementById('fBuyerContact').value = editTx ? editTx.buyerContact : '';
+      document.getElementById('fDepartment').value = editTx ? (editTx.department || 'Sales') : 'Sales';
+      document.getElementById('fSellerName').value = editTx ? (editTx.sellerName || '') : '';
+      document.getElementById('fCommissionType').value = 'amount';
+      document.getElementById('fCommissionInput').value = editTx ? (editTx.commission || 0) : 0;
+      document.getElementById('fCommission').value = editTx ? (editTx.commission || 0) : 0;
       const defaultPromo = editTx ? editTx.promoName : PROMO_CATALOG[0].name;
       syncPromoSelectDropdown(defaultPromo);
       document.getElementById('fProduct').value = editTx ? editTx.product : PROMO_CATALOG[0].name;
@@ -1089,13 +1353,15 @@
     }
 
     function exportCSV() {
-      const header = ['Waktu Bayar', 'Pembeli', 'Kontak', 'Kampanye Promo', 'Produk', 'Qty', 'Metode Bayar', 'Status Bayar', 'Status Pengiriman', 'Biaya Pengiriman', 'Remarks Pengiriman', 'Total Bayar', 'Diskon', 'HPP', 'Biaya Admin', 'Profit/Loss'];
+      const header = ['Waktu Bayar', 'Pembeli', 'Kontak', 'Department', 'Nama Penjual', 'Kampanye Promo', 'Produk', 'Qty', 'Metode Bayar', 'Status Bayar', 'Status Pengiriman', 'Biaya Pengiriman', 'Remarks Pengiriman', 'Total Bayar', 'Diskon', 'HPP', 'Biaya Admin', 'Komisi Penjual', 'Profit/Loss'];
       const rows = getFilteredSales().map(tx => {
         const c = calcTx(tx);
         return [
           tx.paidAt,
           `"${tx.buyerName.replace(/"/g, '""')}"`,
           `"${(tx.buyerContact || '').replace(/"/g, '""')}"`,
+          `"${(tx.department || 'Sales').replace(/"/g, '""')}"`,
+          `"${(tx.sellerName || '').replace(/"/g, '""')}"`,
           `"${tx.promoName.replace(/"/g, '""')}"`,
           `"${tx.product.replace(/"/g, '""')}"`,
           tx.qty,
@@ -1108,6 +1374,7 @@
           c.discount,
           c.hpp,
           c.extraFee,
+          c.commission,
           c.txProfit
         ].join(',');
       });
@@ -1138,6 +1405,7 @@
       document.getElementById('filterMethod').addEventListener('change', (e) => { state.filters.method = e.target.value; renderAll(); });
       document.getElementById('filterStatus').addEventListener('change', (e) => { state.filters.status = e.target.value; renderAll(); });
       document.getElementById('filterDeliveryStatus').addEventListener('change', (e) => { state.filters.delivery = e.target.value; renderAll(); });
+      document.getElementById('filterDepartment').addEventListener('change', (e) => { state.filters.department = e.target.value; renderAll(); });
 
       document.getElementById('btnOpenSaleModal').addEventListener('click', () => openSaleModal());
       document.getElementById('closeSaleModal').addEventListener('click', closeSaleModal);
@@ -1148,7 +1416,7 @@
         applyPromoPreset(e.target.value);
       });
 
-      ['fQty', 'fUnitPrice', 'fDiscountInput', 'fUnitCost', 'fExtraFee', 'fShippingCost'].forEach(id => {
+      ['fQty', 'fUnitPrice', 'fDiscountInput', 'fUnitCost', 'fExtraFee', 'fShippingCost', 'fMethod', 'fDepartment', 'fCommissionInput', 'fCommissionType'].forEach(id => {
         document.getElementById(id).addEventListener('input', updateSalePreview);
       });
       document.getElementById('fDiscountType').addEventListener('change', updateSalePreview);
@@ -1168,6 +1436,8 @@
           paidAt: document.getElementById('fPaidAt').value,
           buyerName: document.getElementById('fBuyerName').value.trim(),
           buyerContact: document.getElementById('fBuyerContact').value.trim(),
+          department: document.getElementById('fDepartment').value,
+          sellerName: document.getElementById('fSellerName').value.trim(),
           promoName: document.getElementById('fPromoName').value.trim(),
           product: document.getElementById('fProduct').value.trim(),
           method: document.getElementById('fMethod').value,
@@ -1178,6 +1448,7 @@
           unitCost: Math.max(0, Number(document.getElementById('fUnitCost').value) || 0),
           extraFee: Math.max(0, Number(document.getElementById('fExtraFee').value) || 0),
           shippingCost: Math.max(0, Number(document.getElementById('fShippingCost').value) || 0),
+          commission: syncCommissionComputed(),
           deliveryStatus: document.getElementById('fDeliveryStatus').value,
           deliveryRemarks: document.getElementById('fDeliveryRemarks').value.trim()
         };
